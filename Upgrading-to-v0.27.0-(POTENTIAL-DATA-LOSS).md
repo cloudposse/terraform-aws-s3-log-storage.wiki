@@ -1,8 +1,8 @@
 # Upgrading to v0.27.0 (WARNING: Potential Data Loss)
 
-We always recommend new deployments use the latest version of our modules. However, if you have an existing deployment, you will need to take extra steps when upgrading from a version prior to 0.27.0 to version 0.27.0 or later.
+We always recommend new deployments use the latest version of our modules. However, if you have an existing deployment, and you want to preserve the data in your S3 bucket, then you will need to take extra steps when upgrading from a version prior to 0.27.0 to version 0.27.0 or later. (If you do not care about preserving your data, simply run `terraform destroy`, update to the latest version of this module, and then run `terraform apply`. Beware that there is a slight but non-zero chance someone else will claim the bucket name you were using before you re-claim it.)
 
-**WARNING:** Failure to run the required `terraform state mv` commands will cause Terraform to delete your existing S3 bucket and create a new one, deleting all the data stored in the bucket in the process. As an extra safety precaution, **we recommend you hard code `force_destroy = false` on your module invocation** before changing the version number.
+**WARNING:** Failure to run the required `terraform state mv` commands will cause Terraform to delete your existing S3 bucket and create a new one, deleting all the data stored in the bucket in the process. As an extra safety precaution, **we recommend you hard code `force_destroy = false` on your module invocation and `apply` that change** before changing the version number.
 
 Version 0.27.0 is provided as the first of 2 steps to upgrading to AWS provider v4 support. You can upgrade to 0.27.0 and then later to 0.28.0, or upgrade directly to 0.28.0 all at once. Both the upgrade to 0.27.0 and from 0.27.0 to 0.28.0 require manual intervention in the form of running several `terraform state mv` commands in order to avoid losing data. 
 
@@ -22,6 +22,8 @@ terraform apply -refresh-only
 ```
 terraform apply
 ```
+
+**Warning:** If you do not apply the `force_destroy = false` first, in a separate step, it will not be in place to prevent later steps from deleting the S3 bucket. Instead, Terraform will delete the old bucket and apply the change to the new bucket. 
 
 - Then make a backup of your Terraform state just in case you need to start over for some reason. Backup to a local file with 
 ```
