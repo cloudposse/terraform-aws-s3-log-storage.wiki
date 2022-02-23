@@ -2,7 +2,7 @@
 
 We always recommend new deployments use the latest version of our modules. However, if you have an existing deployment, you will need to take extra steps when upgrading from a version prior to 0.27.0 to version 0.27.0 or later.
 
-**WARNING:** Failure to run the required `terraform state mv` commands will cause Terraform to delete your existing S3 bucket and create a new one, deleting all the data stored in the bucket in the process.
+**WARNING:** Failure to run the required `terraform state mv` commands will cause Terraform to delete your existing S3 bucket and create a new one, deleting all the data stored in the bucket in the process. As an extra safety precaution, **we recommend you hard code `force_destroy = false` on your module invocation** before changing the version number.
 
 Version 0.27.0 is provided as the first of 2 steps to upgrading to AWS provider v4 support. You can upgrade to 0.27.0 and then later to 0.28.0, or upgrade directly to 0.28.0 all at once. Both the upgrade to 0.27.0 and from 0.27.0 to 0.28.0 require manual intervention in the form of running several `terraform state mv` commands in order to avoid losing data. 
 
@@ -12,14 +12,24 @@ If you are currently setting `versioning_mfa_delete_enabled = true` when using t
 
 ### Preparation
 
-Before upgrading, ensure that your current Terraform configuration is up-to-date by running
+- Before upgrading, ensure that your current Terraform configuration is up-to-date by running
 ```
 terraform apply -refresh-only
 ```
-Then make a backup of your Terraform state just in case you need to start over for some reason. Backup to a local file with 
+
+- Edit your code to hard code `force_destroy = false` on this module to reduce the chance of accidental data loss. (If your S3 bucket is deleted, **the data is permanently lost, even if you had copies stored in Glacier**.) Update your configuration with
+
+```
+terraform apply
+```
+
+- Then make a backup of your Terraform state just in case you need to start over for some reason. Backup to a local file with 
 ```
 terraform state pull > backup-of-terraform-state
 ```
+
+#### If you need to recover from a mistake
+
 Later, if you find you have made mistakes in updating the state, you can restore from the backup and start over. (WARNING: This only restores Terraform's idea of what the state is. If you have made changes to AWS resources, then restoring from backup risks orphaning resources, meaning they will continue to exist and cost money, but Terraform will not see them or manage them. If you have created AWS resources, either delete them manually or use Terraform to delete them before restoring the original state.) First we take a new backup of the current state, just in case, and then restore the old one.
 ```
 terraform state pull > known-bad-terraform-state
@@ -36,11 +46,12 @@ Plan: 5 to add, 0 to change, 5 to destroy.
 - These items need to be moved so that your S3 bucket is not actually destroyed and recreated (losing all its data in the process). Review the plan and find the addresses of times to be destroyed and created, then use `terraform state mv` to move the would-be-deleted resources to the would-be-created addresses. The commands below work if your component directly includes this module using `module "s3_log_storage" {`. If you include this module indirectly, or have given it another name, you will need to adjust the commands accordingly, replacing "module.s3_log_storage" with whatever prefix is listed in the Terraform plan. 
 
 ```
- terraform state mv 'module.s3_log_storage.aws_s3_bucket.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket.default[0]'
- terraform state mv 'module.s3_log_storage.aws_s3_bucket_policy.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket_policy.default[0]'
- terraform state mv 'module.s3_log_storage.aws_s3_bucket_ownership_controls.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket_ownership_controls.default[0]'
- terraform state mv 'module.s3_log_storage.aws_s3_bucket_public_access_block.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket_public_access_block.default[0]'
+terraform state mv 'module.s3_log_storage.aws_s3_bucket.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket.default[0]'
+terraform state mv 'module.s3_log_storage.aws_s3_bucket_policy.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket_policy.default[0]'
+terraform state mv 'module.s3_log_storage.aws_s3_bucket_ownership_controls.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket_ownership_controls.default[0]'
+terraform state mv 'module.s3_log_storage.aws_s3_bucket_public_access_block.default[0]' 'module.s3_log_storage.module.aws_s3_bucket.aws_s3_bucket_public_access_block.default[0]'
 terraform state mv 'module.s3_log_storage.time_sleep.wait_for_aws_s3_bucket_settings[0]' 'module.s3_log_storage.module.aws_s3_bucket.time_sleep.wait_for_aws_s3_bucket_settings[0]'
+
 ```
 
 ### Confirmation
@@ -49,7 +60,7 @@ After moving the resources in the Terraform state, confirm that everything is wh
 ```
 No changes. Your infrastructure matches the configuration.
 ```
-If it does, you are done. Congratulations!
+If it does, you are done. Congratulations! (We recommend leaving `force_destroy = false` in place, even if you only added it for this upgrade, but go ahead and remove it if you are not worried about data loss.)
 
 ### Troubleshooting notes
 
