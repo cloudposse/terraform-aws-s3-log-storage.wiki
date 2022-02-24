@@ -25,7 +25,7 @@ terraform apply
 
 **Warning:** If you do not apply the `force_destroy = false` first, in a separate step, it will not be in place to prevent later steps from deleting the S3 bucket. Instead, Terraform will delete the old bucket and apply the change to the new bucket. 
 
-- Then make a backup of your Terraform state just in case you need to start over for some reason. Backup to a local file with 
+- Make a backup of your Terraform state just in case you need to start over for some reason. Backup to a local file with 
 ```
 terraform state pull > backup-of-terraform-state
 ```
