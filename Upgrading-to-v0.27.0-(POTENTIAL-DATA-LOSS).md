@@ -58,11 +58,22 @@ terraform state mv 'module.s3_log_storage.time_sleep.wait_for_aws_s3_bucket_sett
 
 ### Confirmation
 
-After moving the resources in the Terraform state, confirm that everything is where it should be by running `terraform plan` again. It should say:
+After moving the resources in the Terraform state, confirm that everything is where it should be by running `terraform plan` again. It will likely say:
+
+```
+Note: Objects have changed outside of Terraform
+```
+
+and show some trivial changes, like adding an empty `tags` map to the bucket's `lifecycle_rule` or white space changes to the bucket's policy. These can be safely ignored. The important thing to look for is that it should say:
+
 ```
 No changes. Your infrastructure matches the configuration.
 ```
-If it does, you are done. Congratulations! (We recommend leaving `force_destroy = false` in place, even if you only added it for this upgrade, but go ahead and remove it if you are not worried about data loss.)
+
+If it does, you are done. Congratulations! 
+
+- We recommend leaving `force_destroy = false` in place, even if you only added it for this upgrade. If you want to set it to true, because you are not worried about losing the data, set it as part of the upgrade to v0.28.0, because you will also need to add the new `force_destroy_enabled = true`.
+- You probably want to run `terraform apply -refresh-only` to record the trivial changes so that your next plan shows no outside changes.
 
 ### Troubleshooting notes
 
